@@ -1,5 +1,5 @@
 # UMLAUT: Unbiased Machine Learning Algorithm Using Topology
-
+DOI: 10.5281/zenodo.21418160 
 A highly optimized NumPy/SciPy implementation of the **UMLAUT** framework, originally conceptualized by **Ivano Baronchelli et al. (2021)**. 
 
 UMLAUT is a versatile, non-parametric multi-dimensional statistical engine designed to solve complex Estimation (Regression) and Classification tasks. Unlike standard $k$-Nearest Neighbors ($k$-NN) frameworks that treat all features equally, UMLAUT implements an intelligent auto-tuning heuristic that dynamically computes customized dimension-scaling weights for every single evaluation point on the fly.
