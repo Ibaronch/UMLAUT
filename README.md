@@ -26,7 +26,8 @@ pip install numpy scipy pandas matplotlib
 
 Quick Start & Code Examples
 ----------
-For other examples, see the folder "Examples"
+For a more complete explanation of the various parameters see the documentation.md file.
+For additional examples, see the examples in the "Examples" folder.
 
 1. Continuous Numerical Regression
 
