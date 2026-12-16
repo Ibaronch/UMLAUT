@@ -1,4 +1,4 @@
-# UMLAUT.py — Full Parameter Reference & Usage Guide
+# UMLAUT.py 2.0.0 — Full Parameter Reference & Usage Guide
 
 This document provides an exhaustive, production-grade manual for `UMLAUT.py`. It covers data dimensionality constraints, every input/output variable, mathematical behaviors, and fully functional integration blueprints.
 
@@ -41,6 +41,7 @@ Before configuring parameters, you must ensure your input arrays strictly adhere
 *   **Type:** `int`, optional
 *   **Default:** `int((M_ELE / 50) + 1)`
 *   **Description:** Closest Neighbors Number. Defines the neighborhood search depth allocated globally around test targets.
+*   **Note:** An input feature is used only if it has at least `3 × CLN` valid (non-missing) values in the training set. Test instances for which no feature satisfies this condition are skipped: their outputs keep the placeholder values (estimate 0 or `None`, uncertainty and feature weights -99) and a warning reports how many instances were skipped.
 
 ### `MIN_CLN`
 *   **Type:** `int`, optional
@@ -70,7 +71,7 @@ Before configuring parameters, you must ensure your input arrays strictly adhere
 ### `test`
 *   **Type:** `bool`, optional
 *   **Default:** `False`
-*   **Description:** Self-Test Flag. Set to `True` if evaluating the Training Set against itself. It forces the algorithm to ignore the 0-th closest item (which would be the identity match itself), avoiding trivial over-fitting contamination.
+*   **Description:** Self-Test Flag. Set to `True` if evaluating the Training Set against itself. It forces the algorithm to ignore the 0-th closest item (which would be the identity match itself), avoiding trivial over-fitting contamination. To compensate, `CLN` (given or default) is internally increased by 1.
 
 ### `fit_thresh`
 *   **Type:** `float`, optional
@@ -100,12 +101,12 @@ Before configuring parameters, you must ensure your input arrays strictly adhere
 ### `def_x_PDF`
 *   **Type:** `bool`, optional
 *   **Default:** `False`
-*   **Description:** If `True`, forces the automatic distribution of a uniform 100-point linear coordinate system spanning the global min-max boundaries found in `BI`.
+*   **Description:** If `True`, forces the automatic distribution of a uniform 100-point linear coordinate system spanning the global min-max boundaries found in `BI` (one grid column per output), even if `X_PDF` is given. The same default grid is used when `X_PDF` is not given.
 
 ### `X_PDF`
 *   **Type:** `array_like`, optional
 *   **Default:** `None`
-*   **Description:** Custom-defined coordinate system grid layout passed by the user to bin and map the calculated PDF curves.
+*   **Description:** Custom-defined coordinate system grid layout passed by the user to bin and map the calculated PDF curves. Either one column shared by all the outputs, or one column per output (shape: grid points × $O_{DIM}$).
 
 ### `PSM`
 *   **Type:** `int`, optional
@@ -128,7 +129,7 @@ Before configuring parameters, you must ensure your input arrays strictly adhere
 ### `IN_SCALINGS`
 *   **Type:** `array_like`, optional
 *   **Default:** `None`
-*   **Description:** Custom initialization matrix of shape $(N_{DIM}, O_{DIM})$ for feature exponent scaling factors.
+*   **Description:** Custom initialization matrix of shape $(N_{DIM}, O_{DIM})$ for feature exponent scaling factors. A 1D vector of $N_{DIM}$ values is applied to every output.
 
 ---
 
@@ -155,7 +156,8 @@ import numpy as np
 from UMLAUT import umlaut
 
 # --- 1. SETUP SIMULATED EXPERIMENTAL DATA ---
-# Let's create a training library (M_ELE = 8, N_DIM = 4)
+# Let's create a training library (M_ELE = 14, N_DIM = 4)
+# Each feature needs at least 3 x CLN = 12 valid values (see the note on CLN)
 # Features: [Temperature, Pressure, Concentration, Humidity]
 AI = np.array([
     [298.5,  1.0,   0.05,  45.0],
@@ -165,7 +167,13 @@ AI = np.array([
     [290.1,  0.9,   0.04,  40.0],
     [305.7,  1.3,   0.10,  50.0],
     [318.9,  1.8,   0.20,  62.0],
-    [300.0,  -99.0, 0.08,  48.0]   # Missing pressure entry
+    [300.0,  -99.0, 0.08,  48.0],   # Missing pressure entry
+    [295.0,  0.95,  0.03,  43.0],
+    [308.0,  1.4,   0.11,  53.0],
+    [315.0,  1.7,   0.17,  59.0],
+    [322.0,  2.0,   0.23,  65.0],
+    [288.0,  0.85,  0.03,  42.0],
+    [302.5,  1.15,  0.09,  49.0]
 ])
 
 # Multi-dimensional targets (O_DIM = 2 continuous metrics, e.g., Yield %, Reaction Velocity)
@@ -177,7 +185,13 @@ BI = np.array([
     [72.5,  2.0],
     [81.0,  2.7],
     [89.3,  3.8],
-    [76.0,  2.3]
+    [76.0,  2.3],
+    [74.8,  2.2],
+    [83.6,  2.9],
+    [87.5,  3.5],
+    [91.2,  4.0],
+    [70.9,  1.9],
+    [79.6,  2.6]
 ])
 
 # Test data instance needing a prediction (L_ELE = 1)
@@ -220,3 +234,4 @@ for target_idx in range(BI.shape[1]):
     pdf_peak_coordinate = x_bins[max_pdf_bin_idx, target_idx]
     print(f"   ↳ Empirical PDF Peak Location: {pdf_peak_coordinate:.4f}")
 print("==================================================")
+```

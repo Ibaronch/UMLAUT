@@ -60,6 +60,11 @@ OVERVIEW:
         "Closest Neighbors Number". The target depth or number of nearest neighbors 
         to isolate around each test point. If omitted, it automatically defaults to:
         int((M_ELE / 50) + 1).
+        An input feature is used only if it has at least 3*CLN valid (non-missing)
+        values in the training set. Test instances for which no feature satisfies
+        this condition are skipped: their outputs keep the placeholder values
+        (estimate 0 or None, uncertainty and feature weights -99) and a warning
+        reports how many instances were skipped.
 
     MIN_CLN : int, optional
         The lower limit threshold allowed for neighbor counting when the system is configured
@@ -85,6 +90,7 @@ OVERVIEW:
         "Self-Test Flag". Set to True if evaluating the Training Set against itself. 
         It forces the algorithm to ignore the 0-th closest item (which would be 
         the identity match itself), avoiding trivial over-fitting contamination.
+        To compensate, CLN (given or default) is internally increased by 1.
 
     fit_thresh : float, optional
         Safety multiplier constraint used exclusively during AVERAGE='fit'. If the 
@@ -109,12 +115,15 @@ OVERVIEW:
         Function (PDF) profile for the continuous outputs (Regression only).
 
     def_x_PDF : bool, optional
-        If True, forces the automatic distribution of a uniform 100-point linear 
-        coordinate system spanning the global min-max boundaries found in BI.
+        If True, forces the automatic distribution of a uniform 100-point linear
+        coordinate system spanning the global min-max boundaries found in BI
+        (one grid column per output), even if X_PDF is given. The same default
+        grid is used when X_PDF is not given.
 
     X_PDF : array_like, optional
-        Custom-defined coordinate system grid layout passed by the user to bin 
-        and map the calculated PDF curves.
+        Custom-defined coordinate system grid layout passed by the user to bin
+        and map the calculated PDF curves. Either one column shared by all the
+        outputs, or one column per output (shape: grid points x O_DIM).
 
     PSM : int, optional
         "PDF Smoothing Parameter". Specifies the window size for a moving average 
@@ -129,8 +138,9 @@ OVERVIEW:
     OPTIMIZE_DIM : str, optional (Choices: 'yes' or 'no')
         Enables or disables the core iterative dimensional exploration loop.
 
-    IN_SCALINGS : array_like, optional of shape (N_DIM, O_DIM)
+    IN_SCALINGS : array_like, optional of shape (N_DIM, O_DIM) or (N_DIM,)
         Custom initialization matrix for feature exponent scaling factors.
+        A 1D vector of N_DIM values is applied to every output.
 
 ===============================================================================
     DETAILED RETURN VALUES SCHEMATICS:
@@ -158,8 +168,29 @@ OVERVIEW:
 
     X_PDF : ndarray or None
         The exact coordinate array bins used to structure the returned pdf_outputs.
+
+===============================================================================
+    VERSIONING:
+===============================================================================
+    V2.0.beta --> V2.0.0 (Dec 16 2026)
+    - test=True works also without CLN.
+    - GETPDF=True with def_x_PDF=True no longer fails.
+    - With several outputs, each PDF uses its own grid column (before, the PDFs
+      of all the outputs after the first were zero).
+    - IN_SCALINGS accepts a 1D vector (needed by Examples/ex3.py).
+    - A warning reports the test instances skipped for lack of usable data.
+    - Version number in the code (Version, __version__).
+
+    V1.0 --> V2.0.beta (Jul 17 2026)
+    - First Python version of UMLAUT (V1.0: IDL version, Dec 10 2021).
 ===============================================================================
 """
+
+Name = "UMLAUT"
+Version = "2.0.0"  # Major.Minor.Patch: major = incompatible changes; minor = new backward-compatible functions; patch = backward-compatible bug fixes
+Years = "2021-2026"
+Developer = "Ivano Baronchelli"
+__version__ = Version
 
 import numpy as np
 from scipy.stats import mode
@@ -208,17 +239,18 @@ def umlaut(
             
     AVERAGE = AVERAGE.lower()
     
-    # Adjust indexing boundaries if performing self-testing on training samples 
-    # to skip the 0-th nearest neighbor (which is the element itself)
-    closest_idx = 1 if test else 0
-    if test:
-        CLN = CLN + 1 if CLN is None else CLN + 1
-        
     # Auto-calculate default neighborhood depth if undefined by user
+    # (done before the self-test adjustment below, which needs a defined CLN)
     if CLN is None:
         CLN = int((M_ELE / 50) + 1)
         warnings.warn(f"CLN not defined. Assumed default CLN = {CLN}")
-        
+
+    # Adjust indexing boundaries if performing self-testing on training samples
+    # to skip the 0-th nearest neighbor (which is the element itself)
+    closest_idx = 1 if test else 0
+    if test:
+        CLN = CLN + 1
+
     if MIN_CLN is None:
         MIN_CLN = CLN
     if TYPE_CLN == 'fixed':
@@ -311,6 +343,18 @@ def umlaut(
 
     out_scalings = np.full((L_ELE, N_DIM, O_DIM), -99.0)
 
+    # Initial feature scalings: a 1D vector of N_DIM values (e.g. the averaged
+    # out_scalings of a previous single-output run) is applied to every output
+    if IN_SCALINGS is not None:
+        IN_SCALINGS = np.array(IN_SCALINGS, dtype=float)
+        if IN_SCALINGS.ndim == 1:
+            IN_SCALINGS = np.tile(IN_SCALINGS[:, np.newaxis], (1, O_DIM))
+
+    # Counters of test instances skipped for lack of usable data (reported at the end)
+    n_skip_nofeat = 0    # the test instance has no valid input feature
+    n_skip_fewtrain = 0  # no feature has at least 3*CLN valid training values
+    n_skip_common = 0    # too few training samples are valid in all the used features
+
     # -----------------------------------------------------------------
     # STEP 4: MAIN ITERATIVE EVALUATION ENGINE (LOOP PER TEST INSTANCE)
     # -----------------------------------------------------------------
@@ -318,8 +362,9 @@ def umlaut(
         # Identify valid columns present inside the specific test instance under review
         vdk = np.where(AO_NEW[ll, :] != NVV)[0]
         if len(vdk) == 0:
+            n_skip_nofeat += 1
             continue
-            
+
         # Isolate training samples that share valid data across the selected active columns
         vect_valid_m = np.ones(M_ELE, dtype=bool)
         active_vdk = []
@@ -333,17 +378,19 @@ def umlaut(
             
         active_vdk = np.array(active_vdk)
         if len(active_vdk) == 0:
+            n_skip_fewtrain += 1
             continue
-            
+
         m_ele_ok_idx = np.where(vect_valid_m)[0]
         m_ele_ok = len(m_ele_ok_idx)
         if m_ele_ok < min_cln_eff:
+            n_skip_common += 1
             continue
 
         # Initialize dimension weight exponents (starting all features at 1.0)
         n_exp = np.ones((len(active_vdk), O_DIM))
         if IN_SCALINGS is not None:
-            n_exp = np.array(IN_SCALINGS)[active_vdk, :]
+            n_exp = IN_SCALINGS[active_vdk, :]
             
         # Define internal parameters for the optimization routine
         n_exp_s = 1.0                   # Explored modification step size
@@ -509,31 +556,29 @@ def umlaut(
                             pdf0[idx_usd] = pdf0[idx_usd] + w1a
                         ll2 += 1
 
-                    if def_x_PDF:
-                        max_p0 = np.max(pdf0)
-                        if max_p0 > 0:
-                            pdf_outputs[ll, :, oo] = pdf0 / max_p0
-                    else:
-                        # Accumulate structural weights into the provided custom grid bins
-                        for usr in range(len(X_PDF) - 1):
-                            usr_idc = np.where((BI[:, oo] >= X_PDF[usr, 0]) & (BI[:, oo] < X_PDF[usr + 1, 0]))[0]
-                            if len(usr_idc) > 0:
-                                pdf_outputs[ll, usr, oo] = np.sum(pdf0[usr_idc])
-                        
-                        # Apply local flat kernel smoothing if window constraints are provided
-                        if PSM is not None and PSM > 0:
-                            window = int(PSM)
-                            if window % 2 == 0:
-                                window += 1
-                            if window > 1 and len(pdf_outputs[ll, :, oo]) > window:
-                                edge_arr = np.zeros(window)
-                                padded = np.concatenate([edge_arr, pdf_outputs[ll, :, oo], edge_arr])
-                                smoothed = np.convolve(padded, np.ones(window) / window, mode='same')
-                                pdf_outputs[ll, :, oo] = smoothed[window:-window]
-                        
-                        max_final = np.max(pdf_outputs[ll, :, oo])
-                        if max_final > 0:
-                            pdf_outputs[ll, :, oo] = pdf_outputs[ll, :, oo] / max_final
+                    # Accumulate structural weights into the bins of the PDF grid
+                    # (default grid or user grid: def_x_PDF only selects the grid, in STEP 2).
+                    # Each output uses its own grid column when X_PDF has one column per output.
+                    xc = oo if X_PDF.shape[1] == O_DIM else 0
+                    for usr in range(len(X_PDF) - 1):
+                        usr_idc = np.where((BI[:, oo] >= X_PDF[usr, xc]) & (BI[:, oo] < X_PDF[usr + 1, xc]))[0]
+                        if len(usr_idc) > 0:
+                            pdf_outputs[ll, usr, oo] = np.sum(pdf0[usr_idc])
+
+                    # Apply local flat kernel smoothing if window constraints are provided
+                    if PSM is not None and PSM > 0:
+                        window = int(PSM)
+                        if window % 2 == 0:
+                            window += 1
+                        if window > 1 and len(pdf_outputs[ll, :, oo]) > window:
+                            edge_arr = np.zeros(window)
+                            padded = np.concatenate([edge_arr, pdf_outputs[ll, :, oo], edge_arr])
+                            smoothed = np.convolve(padded, np.ones(window) / window, mode='same')
+                            pdf_outputs[ll, :, oo] = smoothed[window:-window]
+
+                    max_final = np.max(pdf_outputs[ll, :, oo])
+                    if max_final > 0:
+                        pdf_outputs[ll, :, oo] = pdf_outputs[ll, :, oo] / max_final
 
             # --- PROCESS BRANCH B: CATEGORICAL CLASSIFICATION ---
             elif scope == 'classification':
@@ -577,6 +622,19 @@ def umlaut(
                 BO[ll, oo] = CLAS_VECT[best_idx]
                 SO[ll, oo] = clas_unc[ll, best_idx, oo]
 
+    # Report the test instances skipped above (their outputs keep the placeholder values)
+    n_skipped = n_skip_nofeat + n_skip_fewtrain + n_skip_common
+    if n_skipped > 0:
+        warnings.warn(
+            f"{n_skipped} of {L_ELE} test instances were skipped and keep placeholder outputs "
+            f"(estimate 0 or None, uncertainty and feature weights -99): "
+            f"{n_skip_nofeat} without valid input features; "
+            f"{n_skip_fewtrain} because no input feature has at least {3 * CLN} valid "
+            f"training values (3 x the neighbor depth); "
+            f"{n_skip_common} because fewer than {min_cln_eff} training samples are valid "
+            f"in all the used features."
+        )
+
     # -----------------------------------------------------------------
     # STEP 6: MATRIX SQUEEZING AND DIMENSIONALITY COLLAPSING
     # -----------------------------------------------------------------
@@ -594,3 +652,8 @@ def umlaut(
             X_PDF = X_PDF.flatten()
 
     return BO, SO, out_scalings, clas_prob, clas_unc, pdf_outputs, X_PDF
+
+
+if __name__ == "__main__":
+    # UMLAUT is used by importing umlaut(); running this file directly only shows the version
+    print(Name + ' ' + Version + '\n' + Developer + ' ' + Years)

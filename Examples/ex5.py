@@ -9,7 +9,7 @@ def load_data(filename, col_names):
     ed eliminando eventuali intestazioni testuali o colonne extra.
     """
     # Legge il file separando per spazi bianchi senza vincoli sul numero di colonne
-    df = pd.read_csv(filename, delim_whitespace=True, comment=';', header=None)
+    df = pd.read_csv(filename, sep=r'\s+', comment=';', header=None)
     
     # Se la prima riga contiene del testo non numerico, la scartiamo (header non commentato)
     if isinstance(df.iloc[0, 0], str) and not df.iloc[0, 0].replace('.','',1).isdigit():

@@ -9,7 +9,7 @@ def load_data(filename, col_names):
     and returns a DataFrame matching the requested column structure.
     """
     # Read everything without structural constraints first
-    df = pd.read_csv(filename, delim_whitespace=True, comment=';', header=None)
+    df = pd.read_csv(filename, sep=r'\s+', comment=';', header=None)
     
     # If the first row contains text header elements instead of numbers, drop it
     if isinstance(df.iloc[0, 0], str) and not df.iloc[0, 0].replace('.', '', 1).isdigit():

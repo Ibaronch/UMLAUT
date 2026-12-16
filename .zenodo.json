@@ -1,0 +1,34 @@
+{
+  "title": "UMLAUT: Unbiased Machine Learning Algorithm Using Topology",
+  "upload_type": "software",
+  "version": "2.0.0",
+  "description": "<p>Python (NumPy/SciPy) version of UMLAUT, the algorithm presented in Baronchelli et al. (2021, ApJS 257, 67) for the identification of single spectral lines in large spectroscopic surveys.</p><p>UMLAUT estimates continuous quantities (regression) or classes (classification) from the closest neighbours of each object in a training set. The input features are converted to ranks, so that their units and ranges do not matter, and the weight of each feature is optimized for every single object. Missing values are allowed. The output includes the local uncertainty, the weights of the features and, on request, the probability density function of the estimate.</p><p>Version 2.0.0 is a bug-fix release and replaces the beta version 2.0.beta:</p><ul><li>test=True works also without CLN;</li><li>GETPDF=True with def_x_PDF=True no longer fails;</li><li>with several outputs, each probability density function uses its own grid;</li><li>IN_SCALINGS accepts a 1D vector;</li><li>a warning reports the objects skipped for lack of usable data;</li><li>the examples in the documentation work.</li></ul><p>The details are in the files README.md and RELEASE_NOTES.md.</p>",
+  "creators": [
+    {
+      "name": "Baronchelli, Ivano",
+      "affiliation": "INAF - Istituto di Radioastronomia, Via Piero Gobetti 101, I-40129 Bologna, Italy",
+      "orcid": "0000-0003-0556-2929"
+    }
+  ],
+  "access_right": "open",
+  "license": "gpl-3.0-only",
+  "language": "eng",
+  "keywords": [
+    "machine learning",
+    "nearest neighbours",
+    "regression",
+    "classification",
+    "astronomy",
+    "spectroscopic surveys",
+    "spectral line identification",
+    "Python"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "10.3847/1538-4365/ac250c",
+      "relation": "isDescribedBy",
+      "resource_type": "publication-article",
+      "scheme": "doi"
+    }
+  ]
+}
