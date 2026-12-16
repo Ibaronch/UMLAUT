@@ -1,0 +1,83 @@
+cff-version: 1.2.0
+message: "If you use UMLAUT in a publication, please cite Baronchelli et al. (2021) and the Zenodo DOI of the software (10.5281/zenodo.5772785)."
+type: software
+title: "UMLAUT: Unbiased Machine Learning Algorithm Using Topology"
+version: 2.0.0
+date-released: 2026-12-16
+authors:
+  - family-names: Baronchelli
+    given-names: Ivano
+    affiliation: "INAF - Istituto di Radioastronomia, Via Piero Gobetti 101, I-40129 Bologna, Italy"
+    orcid: "https://orcid.org/0000-0003-0556-2929"
+doi: 10.5281/zenodo.5772785  # DOI of all the versions (Zenodo)
+repository-code: "https://github.com/Ibaronch/UMLAUT"
+license: GPL-3.0-only
+abstract: >-
+  Python (NumPy/SciPy) version of UMLAUT, the algorithm presented in Baronchelli et al. (2021). UMLAUT estimates
+  continuous quantities (regression) or classes (classification) from the closest neighbours of each object in a
+  training set. The input features are converted to ranks and the weight of each feature is optimized for every
+  single object. Missing values are allowed.
+keywords:
+  - machine learning
+  - nearest neighbours
+  - regression
+  - classification
+  - astronomy
+  - spectroscopic surveys
+  - spectral line identification
+  - Python
+preferred-citation:
+  type: article
+  title: "Identification of Single Spectral Lines in Large Spectroscopic Surveys Using UMLAUT: an Unsupervised Machine-learning Algorithm Based on Unbiased Topology"
+  authors:
+    - family-names: "Baronchelli"
+      given-names: "I."
+    - family-names: "Scarlata"
+      given-names: "C. M."
+    - family-names: "Rodríguez-Muñoz"
+      given-names: "L."
+    - family-names: "Bonato"
+      given-names: "M."
+    - family-names: "Morselli"
+      given-names: "L."
+    - family-names: "Vaccari"
+      given-names: "M."
+    - family-names: "Carraro"
+      given-names: "R."
+    - family-names: "Barrufet"
+      given-names: "L."
+    - family-names: "Henry"
+      given-names: "A."
+    - family-names: "Mehta"
+      given-names: "V."
+    - family-names: "Rodighiero"
+      given-names: "G."
+    - family-names: "Baruffolo"
+      given-names: "A."
+    - family-names: "Bagley"
+      given-names: "M."
+    - family-names: "Battisti"
+      given-names: "A."
+    - family-names: "Colbert"
+      given-names: "J."
+    - family-names: "Dai"
+      given-names: "Y. S."
+    - family-names: "De Pascale"
+      given-names: "M."
+    - family-names: "Dickinson"
+      given-names: "H."
+    - family-names: "Malkan"
+      given-names: "M."
+    - family-names: "Mancini"
+      given-names: "C."
+    - family-names: "Rafelski"
+      given-names: "M."
+    - family-names: "Teplitz"
+      given-names: "H. I."
+  journal: "The Astrophysical Journal Supplement Series"
+  year: 2021
+  month: 12
+  volume: 257
+  issue: 2
+  start: 67
+  doi: 10.3847/1538-4365/ac250c
